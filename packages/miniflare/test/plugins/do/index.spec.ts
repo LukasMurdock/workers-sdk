@@ -330,7 +330,7 @@ test("proxies Durable Object methods", async () => {
 	expect(event.data).toBe("echo:hello");
 });
 
-describe("evictions", { concurrent: true }, () => {
+describe("evictions", { concurrent: true, timeout: 20_000 }, () => {
 	test("Durable Object eviction", async () => {
 		// this test requires testing over a 10 second timeout
 		// Vitest handles timeouts via test options
@@ -354,7 +354,7 @@ describe("evictions", { concurrent: true }, () => {
 		expect(await res.text()).not.toBe(original);
 	});
 
-	test("prevent Durable Object eviction", { timeout: 20_000 }, async () => {
+	test("prevent Durable Object eviction", async () => {
 		// this test requires testing over a 10 second timeout
 		// first set unsafePreventEviction to true
 		const mf = new Miniflare({
