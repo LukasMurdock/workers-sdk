@@ -10,16 +10,16 @@ import {
 	MiniflareOptions,
 	ReplaceWorkersTypes,
 } from "miniflare";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, onTestFinished, test } from "vitest";
 import {
 	createJunkStream,
+	disposeWithRetry,
 	FIXTURES_PATH,
 	MiniflareDurableObjectControlStub,
 	miniflareTest,
 	MiniflareTestContext,
 	namespace,
 	Namespaced,
-	useDispose,
 	useTmp,
 } from "../../test-shared";
 import type {
@@ -733,7 +733,7 @@ test("persists in-memory between options reloads", async () => {
 		kvNamespaces: { NAMESPACE: "namespace" },
 	} satisfies MiniflareOptions;
 	const mf1 = new Miniflare(opts);
-	useDispose(mf1);
+	onTestFinished(() => disposeWithRetry(mf1));
 
 	const kv1 = await mf1.getKVNamespace("NAMESPACE");
 	await kv1.put("key", "value1");
@@ -748,7 +748,7 @@ test("persists in-memory between options reloads", async () => {
 	// Check a `new Miniflare()` instance has its own in-memory storage
 	opts.bindings.VERSION = 3;
 	const mf2 = new Miniflare(opts);
-	useDispose(mf2);
+	onTestFinished(() => disposeWithRetry(mf2));
 	const kv2 = await mf2.getKVNamespace("NAMESPACE");
 	await kv2.put("key", "value2");
 
@@ -766,7 +766,7 @@ test("persists on file-system", async () => {
 		kvPersist: tmp,
 	};
 	let mf = new Miniflare(opts);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let kv = await mf.getKVNamespace("NAMESPACE");
 	await kv.put("key", "value");
@@ -779,7 +779,6 @@ test("persists on file-system", async () => {
 	// Check "restarting" keeps persisted data
 	await mf.dispose();
 	mf = new Miniflare(opts);
-	useDispose(mf);
 	kv = await mf.getKVNamespace("NAMESPACE");
 	expect(await kv.get("key")).toBe("value");
 });
@@ -798,7 +797,7 @@ test("migrates database to new location", async () => {
 		kvNamespaces: ["NAMESPACE"],
 		kvPersist,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const namespace = await mf.getKVNamespace("NAMESPACE");
 	expect(await namespace.get("key")).toBe("value");
@@ -816,7 +815,7 @@ test("sticky blobs never deleted", async () => {
 		kvNamespaces: ["NAMESPACE"],
 		unsafeStickyBlobs: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Create control stub for newly created instance's namespace
 	const objectNamespace = await mf._getInternalDurableObjectNamespace(

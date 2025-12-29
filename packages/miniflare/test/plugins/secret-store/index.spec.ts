@@ -1,6 +1,6 @@
 import { Miniflare } from "miniflare";
-import { expect, test } from "vitest";
-import { useDispose } from "../../test-shared";
+import { expect, onTestFinished, test } from "vitest";
+import { disposeWithRetry } from "../../test-shared";
 
 test("single secret-store", async () => {
 	const mf = new Miniflare({
@@ -26,7 +26,7 @@ test("single secret-store", async () => {
 		}
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response1 = await mf.dispatchFetch("http://localhost");
 
@@ -81,7 +81,7 @@ test("multiple secret-store", async () => {
 		}
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response1 = await mf.dispatchFetch("http://localhost");
 

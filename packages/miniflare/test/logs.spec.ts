@@ -1,6 +1,6 @@
 import { Miniflare, MiniflareCoreError, WorkerdStructuredLog } from "miniflare";
-import { expect, test } from "vitest";
-import { useDispose } from "./test-shared";
+import { expect, onTestFinished, test } from "vitest";
+import { disposeWithRetry } from "./test-shared";
 
 test("logs are treated as standard stdout/stderr chunks by default", async () => {
 	const collected = {
@@ -29,7 +29,7 @@ test("logs are treated as standard stdout/stderr chunks by default", async () =>
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	await response.text();
@@ -66,7 +66,7 @@ test("logs are structured and all sent to stdout when `structuredWorkerdLogs` is
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	await response.text();
@@ -114,7 +114,7 @@ test("logs are structured and handled via `handleStructuredLogs` when such optio
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	await response.text();
@@ -176,7 +176,7 @@ test("even when `handleStructuredLogs` is provided, `handleRuntimeStdio` can sti
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	await response.text();
@@ -194,7 +194,7 @@ test("even when `handleStructuredLogs` is provided, `handleRuntimeStdio` can sti
 
 test("setting `handleStructuredLogs` when `structuredWorkerdLogs` is `false` triggers an error", async () => {
 	const mf = new Miniflare({ modules: true, script: "" });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let error: MiniflareCoreError | undefined = undefined;
 	try {
@@ -237,7 +237,7 @@ test("when using `handleStructuredLogs` some known unhelpful logs are filtered o
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	await response.text();

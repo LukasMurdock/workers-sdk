@@ -47,10 +47,10 @@ import {
 	WebSocketServer,
 } from "ws";
 import {
+	disposeWithRetry,
 	FIXTURES_PATH,
 	TestLog,
 	useCwd,
-	useDispose,
 	useServer,
 	useTmp,
 	utf8Encode,
@@ -143,7 +143,7 @@ test("Miniflare: ready returns copy of entry URL", async () => {
 		modules: true,
 		script: "",
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const url1 = await mf.ready;
 	url1.protocol = "ws:";
@@ -167,7 +167,7 @@ test("Miniflare: setOptions: can update host/port", async () => {
 		})`,
 	};
 	const mf = new Miniflare(opts);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	async function getState() {
 		const url = await mf.ready;
@@ -221,7 +221,7 @@ const localInterface = (interfaces["en0"] ?? interfaces["eth0"])?.find(
 				},
 			},
 		});
-		useDispose(mf);
+		onTestFinished(() => disposeWithRetry(mf));
 
 		let res = await mf.dispatchFetch("https://example.com");
 		expect(await res.text()).toBe("body");
@@ -242,7 +242,7 @@ test("Miniflare: can use IPv6 loopback as host", async () => {
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("https://example.com");
 	expect(await res.text()).toBe("body");
@@ -272,7 +272,7 @@ test("Miniflare: routes to multiple workers with fallback", async () => {
 		],
 	};
 	const mf = new Miniflare(opts);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check "a"'s more specific route checked first
 	let res = await mf.dispatchFetch("http://localhost/api");
@@ -319,7 +319,7 @@ test("Miniflare: custom service using Content-Encoding header", async () => {
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const testEncoding = async (encoding: string) => {
 		const res = await mf.dispatchFetch("http://localhost", {
@@ -418,7 +418,7 @@ test("Miniflare: negotiates acceptable encoding", async () => {
 		};
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Using `fetch()` directly to simulate eyeball
 	const url = await mf.ready;
@@ -552,7 +552,7 @@ test("Miniflare: custom service using Set-Cookie header", async () => {
 		// https://github.com/cloudflare/workerd/blob/14b54764609c263ea36ab862bb8bf512f9b1387b/src/workerd/io/compatibility-date.capnp#L273-L278
 		compatibilityDate: "2023-03-01",
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.json()).toEqual(testCookies);
@@ -612,7 +612,7 @@ test("Miniflare: web socket kitchen sink", async () => {
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Testing dispatchFetch WebSocket coupling
 	const res = await mf.dispatchFetch("http://localhost", {
@@ -654,7 +654,7 @@ test("Miniflare: custom service binding to another Miniflare instance", async ()
 			}
 		}`,
 	});
-	useDispose(mfOther);
+	onTestFinished(() => disposeWithRetry(mfOther));
 
 	const mf = new Miniflare({
 		script: `addEventListener("fetch", (event) => {
@@ -673,7 +673,7 @@ test("Miniflare: custom service binding to another Miniflare instance", async ()
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Checking URL (including protocol/host) and body preserved through
 	// `dispatchFetch()` and custom service bindings
@@ -716,7 +716,7 @@ test("Miniflare: service binding to current worker", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("body:callback");
@@ -730,7 +730,7 @@ test("Miniflare: service binding to network", async () => {
 			fetch(request, env) { return env.NETWORK.fetch(request); }
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch(http);
 	expect(await res.text()).toBe("network");
@@ -746,7 +746,7 @@ test("Miniflare: service binding to external server", async () => {
 			fetch(request, env) { return env.EXTERNAL.fetch(request); }
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://example.com");
 	expect(await res.text()).toBe("external");
@@ -764,7 +764,7 @@ test("Miniflare: service binding to disk", async () => {
 			fetch(request, env) { return env.DISK.fetch(request); }
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("https://example.com/test.txt");
 	expect(await res.text()).toBe("👋");
@@ -819,7 +819,7 @@ test("Miniflare: service binding to named entrypoint", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://placeholder");
 	expect(await res.json()).toEqual({
@@ -865,7 +865,7 @@ test("Miniflare: service binding to named entrypoint that implements a method re
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const bindings = await mf.getBindings<{ RPC_SERVICE: any }>();
 	const o = await bindings.RPC_SERVICE.getObject();
@@ -920,7 +920,7 @@ test("Miniflare: service binding to named entrypoint that implements a method re
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const bindings = await mf.getBindings<{ RPC_SERVICE: any }>();
 	const rpcTarget = await bindings.RPC_SERVICE.getRpcTarget();
@@ -966,7 +966,7 @@ test("Miniflare: tail consumer called", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://placeholder");
 	expect(await res.text()).toEqual("hello from a");
@@ -1012,7 +1012,7 @@ test("Miniflare: custom outbound service", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.json()).toEqual({
 		res1: "one",
@@ -1036,7 +1036,7 @@ test("Miniflare: can send GET request with body", async () => {
 		}`,
 		cf: { key: "value" },
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Can't use `dispatchFetch()` here as `fetch()` prohibits `GET` requests
 	// with bodies/`Content-Length: 0` headers
@@ -1109,7 +1109,7 @@ test("Miniflare: handles redirect responses", async () => {
 			}
 	}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check relative redirect
 	let res = await mf.dispatchFetch("https://custom.mf/redirect-relative", {
@@ -1192,7 +1192,7 @@ test("Miniflare: fetch mocking", async () => {
 	}
 
 	const mf = new Miniflare(resultOptions);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("Mocked response!");
 
@@ -1223,7 +1223,7 @@ test("Miniflare: custom upstream as origin (with colons)", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	// Check rewrites protocol, hostname, and port, but keeps pathname and query
 	const res = await mf.dispatchFetch("https://random:0/path:path?a=1");
 	expect(await res.text()).toBe(
@@ -1247,7 +1247,7 @@ test("Miniflare: custom upstream as origin", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	// Check rewrites protocol, hostname, and port, but keeps pathname and query
 	const res = await mf.dispatchFetch("https://random:0/path?a=1");
 	expect(await res.json()).toEqual({
@@ -1267,7 +1267,7 @@ test("Miniflare: set origin to original URL if proxy shared secret matches", asy
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://random:0/path?a=1", {
 		headers: { "MF-Proxy-Shared-Secret": "SOME_PROXY_SHARED_SECRET_VALUE" },
@@ -1287,7 +1287,7 @@ test("Miniflare: keep origin as listening host if proxy shared secret not provid
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://random:0/path?a=1");
 	expect(await res.json()).toEqual({
@@ -1305,7 +1305,7 @@ test("Miniflare: 400 error on proxy shared secret header when not configured", a
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://random:0/path?a=1", {
 		headers: { "MF-Proxy-Shared-Secret": "SOME_PROXY_SHARED_SECRET_VALUE" },
@@ -1327,7 +1327,7 @@ test("Miniflare: 400 error on proxy shared secret header mismatch with configura
 	  		}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://random:0/path?a=1", {
 		headers: { "MF-Proxy-Shared-Secret": "BAD_PROXY_SHARED_SECRET" },
@@ -1357,7 +1357,7 @@ test("Miniflare: `node:`, `cloudflare:` and `workerd:` modules", async () => {
 			}
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("dGVzdA==");
 });
@@ -1382,7 +1382,7 @@ test("Miniflare: modules in sub-directories", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("123");
 });
@@ -1404,7 +1404,7 @@ test("Miniflare: python modules", async () => {
 		],
 		compatibilityFlags: ["python_workers", "python_no_global_handlers"],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("4");
 });
@@ -1418,7 +1418,7 @@ test("Miniflare: HTTPS fetches using browser CA certificates", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(res.ok).toBe(true);
 	await res.arrayBuffer(); // (drain)
@@ -1437,7 +1437,7 @@ test("Miniflare: accepts https requests", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://localhost");
 	expect(res.ok).toBe(true);
@@ -1462,7 +1462,7 @@ test("Miniflare: throws error messages that reflect the actual issue", async () 
 			},
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("https://localhost");
 	expect(await res.text()).toMatch(
@@ -1488,7 +1488,7 @@ test("Miniflare: manually triggered scheduled events", async () => {
 			}`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("false");
@@ -1518,7 +1518,7 @@ test("Miniflare: manually triggered email handler - valid email", async () => {
 			}`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("false");
@@ -1563,7 +1563,7 @@ test("Miniflare: manually triggered email handler - setReject does not throw", a
 			}`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("false");
@@ -1610,7 +1610,7 @@ test("Miniflare: manually triggered email handler - forward does not throw", asy
 			}`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("false");
@@ -1654,7 +1654,7 @@ test("Miniflare: manually triggered email handler - invalid email, no message id
 			}`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("false");
@@ -1715,7 +1715,7 @@ This is a random email body.
 			}`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("false");
@@ -1753,7 +1753,7 @@ test("Miniflare: unimplemented /cdn-cgi/handler/ routes", async () => {
 		`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost/cdn-cgi/handler/foo");
 	expect(await res.text()).toBe(
@@ -1774,7 +1774,7 @@ test("Miniflare: other /cdn-cgi/ routes", async () => {
 		`,
 		unsafeTriggerHandlers: true,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost/cdn-cgi/foo");
 	expect(await res.text()).toBe("Hello world");
@@ -1794,7 +1794,7 @@ test("Miniflare: listens on ipv6", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const url = await mf.ready;
 
@@ -1928,7 +1928,7 @@ test("Miniflare: getBindings() returns wrapped bindings", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	interface Env {
 		Greeter: {
@@ -1970,7 +1970,7 @@ test("Miniflare: getBindings() handles wrapped bindings returning objects contai
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	interface Env {
 		Greeter: {
@@ -2017,7 +2017,7 @@ test("Miniflare: getBindings() handles wrapped bindings returning objects contai
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	interface Env {
 		Greeter: {
@@ -2067,7 +2067,7 @@ test("Miniflare: getBindings() handles wrapped bindings returning functions retu
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	interface Env {
 		GreetFactory: {
@@ -2125,7 +2125,7 @@ test("Miniflare: getWorker() allows dispatching events directly", async () => {
 			}
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const fetcher = await mf.getWorker();
 
 	// Check `Fetcher#scheduled()` (implicitly testing `Fetcher#fetch()`)
@@ -2237,7 +2237,7 @@ test("Miniflare: getBindings() and friends return bindings for different workers
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check `getBindings()`
 	let bindings = await mf.getBindings();
@@ -2336,7 +2336,7 @@ test("Miniflare: allows direct access to workers", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check can access workers as usual
 	let res = await mf.dispatchFetch("http://localhost/");
@@ -2382,7 +2382,7 @@ test("Miniflare: allows RPC between multiple instances", async () => {
 			}
 		`,
 	});
-	useDispose(mf1);
+	onTestFinished(() => disposeWithRetry(mf1));
 
 	const testEntrypointUrl = await mf1.unsafeGetDirectURL("", "TestEntrypoint");
 
@@ -2401,7 +2401,7 @@ test("Miniflare: allows RPC between multiple instances", async () => {
 			}
 		`,
 	});
-	useDispose(mf2);
+	onTestFinished(() => disposeWithRetry(mf2));
 
 	const res = await mf2.dispatchFetch("http://placeholder");
 	expect(await res.text()).toBe("pong");
@@ -2425,7 +2425,7 @@ test.skipIf(isWindows)(
 		});
 
 		const mf = new Miniflare({ script: "" });
-		useDispose(mf);
+		onTestFinished(() => disposeWithRetry(mf));
 
 		const res = await mf.dispatchFetch("http://localhost");
 		expect(await res.text()).toBe(
@@ -2494,7 +2494,7 @@ test("Miniflare: supports unsafe eval bindings", async () => {
 		}`,
 		unsafeEvalBinding: "UNSAFE_EVAL",
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	expect(response.ok).toBe(true);
@@ -2572,7 +2572,7 @@ test("Miniflare: supports wrapped bindings", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost/");
 	expect(await res.json()).toEqual({ value: "value", emptyValue: null });
@@ -2606,7 +2606,7 @@ test("Miniflare: check overrides default bindings with bindings from wrapped bin
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost/");
 	expect(await res.json()).toEqual({ A: "default a", B: "overridden b" });
@@ -2651,7 +2651,7 @@ test("Miniflare: checks uses compatibility and outbound configuration of binder"
 		},
 	];
 	const mf = new Miniflare({ workers });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost/");
 	expect(await res.json()).toEqual({
@@ -2699,7 +2699,7 @@ test("Miniflare: cannot call getWorker() on wrapped binding worker", async () =>
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	await expect(mf.getWorker("binding")).rejects.toThrow(
 		new TypeError(
@@ -2709,7 +2709,7 @@ test("Miniflare: cannot call getWorker() on wrapped binding worker", async () =>
 });
 test("Miniflare: prohibits invalid wrapped bindings", async () => {
 	const mf = new Miniflare({ modules: true, script: "" });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check prohibits using entrypoint worker
 	await expect(
@@ -2950,7 +2950,7 @@ test("Miniflare: prohibits invalid wrapped bindings", async () => {
 
 test("Miniflare: getCf() returns a standard cf object", async () => {
 	const mf = new Miniflare({ script: "", modules: true });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const cf = await mf.getCf();
 	expect(cf).toMatchObject({
@@ -2968,7 +2968,7 @@ test("Miniflare: getCf() returns a user provided cf object", async () => {
 			myFakeField: "test",
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const cf = await mf.getCf();
 	expect(cf).toEqual({ myFakeField: "test" });
@@ -2983,7 +2983,7 @@ test("Miniflare: dispatchFetch() can override cf", async () => {
 			myFakeField: "test",
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const cf = await mf.dispatchFetch("http://example.com/", {
 		cf: { myFakeField: "test2" },
@@ -3001,7 +3001,7 @@ test("Miniflare: CF-Connecting-IP is injected", async () => {
 			myFakeField: "test",
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const ip = await mf.dispatchFetch("http://example.com/");
 	// Tracked in https://github.com/cloudflare/workerd/issues/3310
@@ -3022,7 +3022,7 @@ test("Miniflare: CF-Connecting-IP is injected (ipv6)", async () => {
 		},
 		host: "::1",
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const ip = await mf.dispatchFetch("http://example.com/");
 
@@ -3043,7 +3043,7 @@ test("Miniflare: CF-Connecting-IP is preserved when present", async () => {
 			myFakeField: "test",
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const ip = await mf.dispatchFetch("http://example.com/", {
 		headers: {
@@ -3069,8 +3069,8 @@ test("Miniflare: strips CF-Connecting-IP", async () => {
 		script: `export default { fetch(request) { return fetch('${serverUrl.href}', {headers: {"CF-Connecting-IP":"fake-value"}}) } }`,
 		modules: true,
 	});
-	useDispose(client);
-	useDispose(server);
+	onTestFinished(() => disposeWithRetry(client));
+	onTestFinished(() => disposeWithRetry(server));
 
 	const landingPage = await client.dispatchFetch("http://example.com/");
 	// The CF-Connecting-IP header value of "fake-value" should be stripped by Miniflare, and should be replaced with a generic 127.0.0.1
@@ -3090,8 +3090,8 @@ test("Miniflare: does not strip CF-Connecting-IP when configured", async () => {
 		modules: true,
 		stripCfConnectingIp: false,
 	});
-	useDispose(client);
-	useDispose(server);
+	onTestFinished(() => disposeWithRetry(client));
+	onTestFinished(() => disposeWithRetry(server));
 
 	const landingPage = await client.dispatchFetch("http://example.com/");
 	expect(await landingPage.text()).toEqual("fake-value");
@@ -3177,7 +3177,7 @@ test("Miniflare: can use module fallback service", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost/a");
 	expect(await res.text()).toBe("acd");
@@ -3247,7 +3247,7 @@ test("Miniflare: respects rootPath for path-valued options", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost/a");
 	expect(await res.json()).toEqual({
@@ -3317,7 +3317,7 @@ test("Miniflare: custom Node service binding", async () => {
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	const text = await response.text();
@@ -3347,7 +3347,7 @@ test("Miniflare: custom Node outbound service", async () => {
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response = await mf.dispatchFetch("http://localhost");
 	const text = await response.text();

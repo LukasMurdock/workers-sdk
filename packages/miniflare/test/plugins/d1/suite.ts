@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import { type D1Database } from "@cloudflare/workers-types/experimental";
 import { Miniflare, MiniflareOptions } from "miniflare";
 import { beforeEach, expect, onTestFinished, test } from "vitest";
-import { useDispose, useTmp, utf8Encode } from "../../test-shared";
+import { disposeWithRetry, useTmp, utf8Encode } from "../../test-shared";
 import { binding, ctx, getDatabase, opts } from "./test";
 
 export const SCHEMA = (
@@ -506,8 +506,8 @@ test("operations persist D1 data", async () => {
 	// Create new temporary file-system persistence directory
 	const tmp = await useTmp();
 	const persistOpts: MiniflareOptions = { ...opts, d1Persist: tmp };
-	const mf = new Miniflare(persistOpts);
-	useDispose(mf);
+	let mf = new Miniflare(persistOpts);
+	onTestFinished(() => disposeWithRetry(mf));
 	let db = await getDatabase(mf);
 
 	// Check execute respects persist
@@ -528,9 +528,8 @@ test("operations persist D1 data", async () => {
 
 	// Check "restarting" keeps persisted data
 	await mf.dispose();
-	const mf2 = new Miniflare(persistOpts);
-	useDispose(mf2);
-	db = await getDatabase(mf2);
+	mf = new Miniflare(persistOpts);
+	db = await getDatabase(mf);
 	result = await db
 		.prepare(`SELECT name FROM ${tableColours} WHERE id = 4`)
 		.first();
@@ -599,8 +598,8 @@ test("dumpSql exports and imports complete database structure and content correc
 		d1Databases: { test: "test" },
 	});
 
-	useDispose(originalMF);
-	useDispose(mirrorMF);
+	onTestFinished(() => disposeWithRetry(originalMF));
+	onTestFinished(() => disposeWithRetry(mirrorMF));
 
 	const originalDb = await originalMF.getD1Database("test");
 	const mirrorDb = await mirrorMF.getD1Database("test");

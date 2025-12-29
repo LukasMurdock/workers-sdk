@@ -14,13 +14,13 @@ import {
 } from "miniflare";
 import { beforeEach, expect, onTestFinished, test } from "vitest";
 import {
+	disposeWithRetry,
 	FIXTURES_PATH,
 	MiniflareDurableObjectControlStub,
 	miniflareTest,
 	MiniflareTestContext,
 	namespace,
 	Namespaced,
-	useDispose,
 	useTmp,
 } from "../../test-shared";
 import type {
@@ -571,7 +571,7 @@ test("put: can copy values", async () => {
       }
     }`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.json()).toEqual({
 		copy: "0123456789",
@@ -983,8 +983,8 @@ test("operations persist stored data", async () => {
 		r2Buckets: { BUCKET: "bucket" },
 		r2Persist: tmp,
 	};
-	const mf = new Miniflare(persistOpts);
-	useDispose(mf);
+	let mf = new Miniflare(persistOpts);
+	onTestFinished(() => disposeWithRetry(mf));
 	let r2 = await mf.getR2Bucket("BUCKET");
 
 	// Check put respects persist
@@ -1000,10 +1000,9 @@ test("operations persist stored data", async () => {
 
 	// Check "restarting" keeps persisted data
 	await mf.dispose();
-	const mf2 = new Miniflare(persistOpts);
-	useDispose(mf2);
-	await mf2.ready;
-	r2 = await mf2.getR2Bucket("BUCKET");
+	mf = new Miniflare(persistOpts);
+	await mf.ready;
+	r2 = await mf.getR2Bucket("BUCKET");
 
 	// Check get respects persist
 	const objectBody = await r2.get("key");
@@ -1602,7 +1601,7 @@ test("migrates database to new location", async () => {
 		r2Buckets: ["BUCKET"],
 		r2Persist,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const bucket = await mf.getR2Bucket("BUCKET");
 	const object = await bucket.get("key");

@@ -5,9 +5,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import Protocol from "devtools-protocol";
 import esbuild from "esbuild";
 import { DeferredPromise, fetch, Log, LogLevel, Miniflare } from "miniflare";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import NodeWebSocket from "ws";
-import { useDispose, useTmp } from "../../../test-shared";
+import { disposeWithRetry, useTmp } from "../../../test-shared";
 import type { RawSourceMap } from "source-map";
 
 const FIXTURES_PATH = path.resolve(__dirname, "../../../fixtures/source-maps");
@@ -131,7 +131,7 @@ addEventListener("fetch", (event) => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check service-workers source mapped
 	const serviceWorkerEntryRegexp = new RegExp(
@@ -443,7 +443,7 @@ test("responds with pretty error page", async () => {
 			},
 		}`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	const url = new URL("/some-unusual-path", await mf.ready);
 
 	// Check `fetch()` returns pretty-error page...

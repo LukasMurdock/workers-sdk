@@ -1,8 +1,8 @@
 import * as fs from "node:fs/promises";
 import { scheduler } from "node:timers/promises";
 import { Miniflare, MiniflareOptions } from "miniflare";
-import { expect, test } from "vitest";
-import { useDispose, useTmp } from "../../test-shared";
+import { expect, onTestFinished, test } from "vitest";
+import { disposeWithRetry, useTmp } from "../../test-shared";
 
 const WORKFLOW_SCRIPT = () => `
 import { WorkflowEntrypoint } from "cloudflare:workers";
@@ -36,8 +36,8 @@ test("persists Workflow data on file-system between runs", async () => {
 		},
 		workflowsPersist: tmp,
 	};
-	const mf = new Miniflare(opts);
-	useDispose(mf);
+	let mf = new Miniflare(opts);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe(
@@ -70,11 +70,10 @@ test("persists Workflow data on file-system between runs", async () => {
 
 	// restart miniflare
 	await mf.dispose();
-	const mf2 = new Miniflare(opts);
-	useDispose(mf2);
+	mf = new Miniflare(opts);
 
 	// state should be persisted now
-	res = await mf2.dispatchFetch("http://localhost");
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe(
 		'{"status":"complete","__LOCAL_DEV_STEP_OUTPUTS":["yes you are"],"output":"I\'m a output string"}'
 	);

@@ -1,6 +1,6 @@
 import { Miniflare, MiniflareOptions, WorkerRegistry } from "miniflare";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
-import { useDispose, useTmp } from "./test-shared";
+import { disposeWithRetry, useTmp } from "./test-shared";
 
 describe.sequential("DevRegistry", () => {
 	test("fetch to service worker", async () => {
@@ -40,7 +40,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 
@@ -87,7 +87,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://example.com?name=World");
 		expect(await res.text()).toBe(
@@ -117,7 +117,7 @@ describe.sequential("DevRegistry", () => {
 				},
 			],
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -176,7 +176,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const remote = new Miniflare({
 			name: "remote-worker",
@@ -213,7 +213,7 @@ describe.sequential("DevRegistry", () => {
 				},
 			],
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -252,7 +252,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		expect(await res.text()).toBe(
@@ -329,7 +329,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		expect(await res.text()).toBe(
@@ -399,7 +399,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const bindings = await local.getBindings<Record<string, any>>();
 
@@ -487,7 +487,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const env = await local.getBindings<Record<string, any>>();
 
@@ -578,7 +578,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 
@@ -605,7 +605,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		const result = await res.text();
@@ -635,7 +635,7 @@ describe.sequential("DevRegistry", () => {
 				};
 			`,
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 
@@ -668,7 +668,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		const result = await res.text();
@@ -705,7 +705,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		expect(await res.text()).toBe("Service Unavailable");
@@ -737,7 +737,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -781,7 +781,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		expect(await res.text()).toBe(
@@ -809,7 +809,7 @@ describe.sequential("DevRegistry", () => {
 				};
 			`,
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -861,7 +861,7 @@ describe.sequential("DevRegistry", () => {
 				},
 			],
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 
@@ -887,7 +887,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://example.com");
 		const result = await res.text();
@@ -923,7 +923,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(mf);
+		onTestFinished(() => disposeWithRetry(mf));
 
 		const res = await mf.dispatchFetch("http://example.com");
 		const result = await res.text();
@@ -984,7 +984,7 @@ describe.sequential("DevRegistry", () => {
 			...localOptions,
 			unsafeDevRegistryPath,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		expect(await res.text()).toBe(
@@ -996,7 +996,7 @@ describe.sequential("DevRegistry", () => {
 			...remoteOptions,
 			unsafeDevRegistryPath,
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -1064,7 +1064,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("https://example.com?name=World");
 
@@ -1091,7 +1091,7 @@ describe.sequential("DevRegistry", () => {
 			`,
 			// No direct sockets so that local will connect to the entry worker instead
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -1132,7 +1132,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		const res = await local.dispatchFetch("http://placeholder");
 		expect(await res.text()).toBe("Service Unavailable");
@@ -1165,7 +1165,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(remote);
+		onTestFinished(() => disposeWithRetry(remote));
 
 		await remote.ready;
 		await vi.waitFor(
@@ -1214,7 +1214,7 @@ describe.sequential("DevRegistry", () => {
 				}
 			`,
 		});
-		useDispose(local);
+		onTestFinished(() => disposeWithRetry(local));
 
 		// Callback should not be triggered initially since no external services exist
 		expect(firstCallbackInvocations.length).toBe(0);
@@ -1240,7 +1240,7 @@ describe.sequential("DevRegistry", () => {
 				},
 			],
 		});
-		useDispose(unrelated);
+		onTestFinished(() => disposeWithRetry(unrelated));
 
 		await unrelated.ready;
 

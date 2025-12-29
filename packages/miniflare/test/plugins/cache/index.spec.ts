@@ -14,10 +14,10 @@ import {
 } from "miniflare";
 import { beforeEach, expect, onTestFinished, test } from "vitest";
 import {
+	disposeWithRetry,
 	MiniflareDurableObjectControlStub,
 	miniflareTest,
 	MiniflareTestContext,
-	useDispose,
 	useTmp,
 } from "../../test-shared";
 import type { CacheStorage } from "@cloudflare/workers-types/experimental";
@@ -444,7 +444,7 @@ test("operations persist cached data", async () => {
 		cachePersist: tmp,
 	};
 	let mf = new Miniflare(opts);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let cache = (await mf.getCaches()).default;
 	const key = "http://localhost/cache-persist";
@@ -462,7 +462,6 @@ test("operations persist cached data", async () => {
 	// Check "restarting" keeps persisted data
 	await mf.dispose();
 	mf = new Miniflare(opts);
-	useDispose(mf);
 	cache = (await mf.getCaches()).default;
 
 	// Check match respects persist

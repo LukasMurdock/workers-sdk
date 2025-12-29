@@ -11,7 +11,7 @@ import {
 	RequestInit,
 } from "miniflare";
 import { describe, expect, onTestFinished, test } from "vitest";
-import { useDispose, useTmp } from "../../test-shared";
+import { disposeWithRetry, useTmp } from "../../test-shared";
 
 const COUNTER_SCRIPT = (responsePrefix = "") => `export class Counter {
   instanceId = crypto.randomUUID();
@@ -59,8 +59,8 @@ test("persists Durable Object data in-memory between options reloads", async () 
 		script: COUNTER_SCRIPT("Options #1: "),
 		durableObjects: { COUNTER: "Counter" },
 	};
-	const mf = new Miniflare(opts);
-	useDispose(mf);
+	let mf = new Miniflare(opts);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("Options #1: 1");
@@ -86,21 +86,20 @@ test("persists Durable Object data in-memory between options reloads", async () 
 	delete opts.durableObjectsPersist;
 	opts.script = COUNTER_SCRIPT("Options #5: ");
 	await mf.dispose();
-	const mf2 = new Miniflare(opts);
-	useDispose(mf2);
-	res = await mf2.dispatchFetch("http://localhost");
+	mf = new Miniflare(opts);
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("Options #5: 1");
 
 	// Check doesn't persist with `unsafeEphemeralDurableObjects` enabled
 	opts.script = COUNTER_SCRIPT("Options #6: ");
 	opts.unsafeEphemeralDurableObjects = true;
-	await mf2.setOptions(opts);
-	res = await mf2.dispatchFetch("http://localhost");
+	await mf.setOptions(opts);
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("Options #6: 1");
-	res = await mf2.dispatchFetch("http://localhost");
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("Options #6: 2");
-	await mf2.setOptions(opts);
-	res = await mf2.dispatchFetch("http://localhost");
+	await mf.setOptions(opts);
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("Options #6: 1");
 });
 
@@ -113,8 +112,8 @@ test("persists Durable Object data on file-system", async () => {
 		durableObjects: { COUNTER: "Counter" },
 		durableObjectsPersist: tmp,
 	};
-	const mf = new Miniflare(opts);
-	useDispose(mf);
+	let mf = new Miniflare(opts);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("1");
@@ -134,17 +133,14 @@ test("persists Durable Object data on file-system", async () => {
 	await mf.dispose();
 	await fs.rm(path.join(tmp, names[0]), { force: true, recursive: true });
 
-	const mf2 = new Miniflare(opts);
-	useDispose(mf2);
-
-	res = await mf2.dispatchFetch("http://localhost");
+	mf = new Miniflare(opts);
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("1");
 
 	// Check "restarting" keeps persisted data
-	await mf2.dispose();
-	const mf3 = new Miniflare(opts);
-	useDispose(mf3);
-	res = await mf3.dispatchFetch("http://localhost");
+	await mf.dispose();
+	mf = new Miniflare(opts);
+	res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("2");
 });
 
@@ -188,7 +184,7 @@ test("multiple Workers access same Durable Object data", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost", {
 		headers: { "MF-Test-Service": "A", "MF-Test-Object": "COUNTER_A" },
@@ -277,7 +273,7 @@ test("proxies Durable Object methods", async () => {
 		script: COUNTER_SCRIPT(""),
 		durableObjects: { COUNTER: "Counter" },
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	// Check can call synchronous ID creation methods
 	let ns = await mf.getDurableObjectNamespace("COUNTER");
@@ -346,7 +342,7 @@ describe("evictions", { concurrent: true }, () => {
 				DURABLE_OBJECT: "DurableObject",
 			},
 		});
-		useDispose(mf);
+		onTestFinished(() => disposeWithRetry(mf));
 
 		// get uuid generated at durable object startup
 		let res = await mf.dispatchFetch("http://localhost");
@@ -371,7 +367,7 @@ describe("evictions", { concurrent: true }, () => {
 				},
 			},
 		});
-		useDispose(mf);
+		onTestFinished(() => disposeWithRetry(mf));
 
 		// get uuid generated at durable object startup
 		let res = await mf.dispatchFetch("http://localhost");
@@ -417,7 +413,7 @@ const MINIFLARE_WITH_SQLITE = (useSQLite: boolean) =>
 
 test("SQLite is available in SQLite backed Durable Objects", async () => {
 	const mf = MINIFLARE_WITH_SQLITE(true);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("4096");
@@ -431,7 +427,7 @@ test("SQLite is available in SQLite backed Durable Objects", async () => {
 
 test("SQLite is not available in default Durable Objects", async () => {
 	const mf = MINIFLARE_WITH_SQLITE(false);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	let text = await res.text();
@@ -471,7 +467,7 @@ test("colo-local actors", async () => {
 			},
 		},
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe("body:thing1");
 
@@ -493,7 +489,7 @@ test("multiple workers with DO conflicting useSQLite booleans cause options erro
 		],
 	});
 
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	await expect(async () => {
 		await mf.setOptions({
@@ -558,7 +554,7 @@ test("multiple workers with DO useSQLite true and undefined does not cause optio
 		],
 	});
 
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	await expect(
 		mf.setOptions({
@@ -631,7 +627,7 @@ test("Durable Object RPC calls do not block Node.js event loop", async () => {
 		script: BLOCKING_DO_SCRIPT,
 	});
 
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const namespace = await mf.getDurableObjectNamespace("BLOCKING_DO");
 	const stubId = namespace.idFromName("test");
@@ -658,7 +654,7 @@ test("Durable Object RPC calls complete when unblocked", async () => {
 		script: BLOCKING_DO_SCRIPT,
 	});
 
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const namespace = await mf.getDurableObjectNamespace("BLOCKING_DO");
 	const stubId = namespace.idFromName("test");

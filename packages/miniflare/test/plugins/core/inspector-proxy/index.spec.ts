@@ -7,9 +7,9 @@ import {
 	MiniflareCoreError,
 	MiniflareOptions,
 } from "miniflare";
-import { beforeAll, expect, test, vi } from "vitest";
+import { beforeAll, expect, onTestFinished, test, vi } from "vitest";
 import WebSocket from "ws";
-import { useDispose } from "../../../test-shared";
+import { disposeWithRetry } from "../../../test-shared";
 
 const nullScript =
 	'addEventListener("fetch", (event) => event.respondWith(new Response(null, { status: 404 })));';
@@ -31,7 +31,7 @@ test("InspectorProxy: /json/version should provide details about the inspector v
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 
@@ -54,7 +54,7 @@ test("InspectorProxy: /json should provide a list of a single worker inspector",
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 
@@ -109,7 +109,7 @@ test("InspectorProxy: /json should provide a list of a multiple worker inspector
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 
@@ -154,7 +154,7 @@ test("InspectorProxy: /json should provide a list of a multiple worker inspector
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 
@@ -186,7 +186,7 @@ test("InspectorProxy: should allow inspector port updating via miniflare#setOpti
 		],
 	};
 	const mf = new Miniflare({ ...options, inspectorPort: initialInspectorPort });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	expect(await getInspectorPortReady(mf)).toBe(initialInspectorPort);
 
@@ -237,7 +237,7 @@ test("InspectorProxy: should keep the same inspector port on miniflare#setOption
 		],
 	};
 	const mf = new Miniflare(options);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const oldPort = await getInspectorPortReady(mf);
 
@@ -260,7 +260,7 @@ test("InspectorProxy: should not keep the same inspector port on miniflare#setOp
 		],
 	};
 	const mf = new Miniflare(options);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	expect(await getInspectorPortReady(mf)).toBe(initialInspectorPort);
 
@@ -295,7 +295,7 @@ test("InspectorProxy: should allow debugging a single worker", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 
@@ -350,7 +350,7 @@ test("InspectorProxy: the devtools websocket communication should adapt to an in
 		],
 	};
 	const mf = new Miniflare({ ...options, inspectorPort: await getPort() });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const testDebuggingWorkerOn = async (port: number) => {
 		// Connect inspector WebSocket
@@ -438,7 +438,7 @@ test("InspectorProxy: should allow debugging multiple workers", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 
@@ -547,7 +547,7 @@ test("InspectorProxy: should allow debugging workers created via setOptions", as
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	await mf.ready;
 
@@ -709,7 +709,7 @@ test("InspectorProxy: can proxy messages > 1MB", async () => {
 			},
 		],
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const port = await getInspectorPortReady(mf);
 

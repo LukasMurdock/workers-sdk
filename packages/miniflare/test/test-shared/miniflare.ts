@@ -1,5 +1,5 @@
 import { Awaitable, Miniflare, MiniflareOptions } from "miniflare";
-import { afterAll, beforeAll, onTestFinished } from "vitest";
+import { afterAll, beforeAll } from "vitest";
 import { TestLog } from "./log";
 import type {
 	ExecutionContext,
@@ -43,14 +43,6 @@ export async function disposeWithRetry(
 	}
 	// If we exhausted all retries, throw the last error
 	throw lastError;
-}
-
-/**
- * Register cleanup for a Miniflare instance with retry logic for Windows.
- * Use this instead of `onTestFinished(() => mf.dispose())` for all tests.
- */
-export function useDispose(mf: Miniflare): void {
-	onTestFinished(() => disposeWithRetry(mf));
 }
 
 export type TestMiniflareHandler<Env> = (

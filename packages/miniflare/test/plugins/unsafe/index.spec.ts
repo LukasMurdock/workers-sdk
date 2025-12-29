@@ -5,11 +5,11 @@ import {
 	MiniflareOptions,
 	WorkerOptions,
 } from "miniflare";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import {
+	disposeWithRetry,
 	EXPORTED_FIXTURES,
 	FIXTURES_PATH,
-	useDispose,
 } from "../../test-shared";
 
 /**
@@ -67,7 +67,7 @@ test("A plugin that does not expose `plugins` will cause an error to be thrown",
 		unsafeBindings: UNSAFE_BINDINGS(packageName, pluginName),
 	};
 	const mf = new Miniflare({ modules: true, script: "" });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let error: MiniflareCoreError | undefined = undefined;
 	try {
@@ -96,7 +96,7 @@ test("A plugin that exposes a non-object `plugins` export will cause an error to
 		unsafeBindings: UNSAFE_BINDINGS(packageName, pluginName),
 	};
 	const mf = new Miniflare({ modules: true, script: "" });
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let error: MiniflareCoreError | undefined = undefined;
 	try {
@@ -121,7 +121,7 @@ test("Supports specifying an unsafe plugin will be loaded into Miniflare and wil
 		unsafeBindings: UNSAFE_BINDINGS(packageName, pluginName),
 	};
 	const mf = new Miniflare(opts);
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const res = await mf.dispatchFetch("http://localhost");
 	expect(await res.text()).toBe(

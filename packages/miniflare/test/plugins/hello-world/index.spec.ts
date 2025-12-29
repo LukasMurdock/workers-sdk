@@ -1,6 +1,6 @@
 import { Miniflare } from "miniflare";
-import { expect, test } from "vitest";
-import { useDispose } from "../../test-shared";
+import { expect, onTestFinished, test } from "vitest";
+import { disposeWithRetry } from "../../test-shared";
 
 test("hello-world", async () => {
 	const mf = new Miniflare({
@@ -27,7 +27,7 @@ test("hello-world", async () => {
             }
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const response1 = await mf.dispatchFetch("http://placeholder");
 

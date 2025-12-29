@@ -1,6 +1,6 @@
 import { Miniflare } from "miniflare";
-import { expect, test } from "vitest";
-import { useDispose } from "../../test-shared";
+import { expect, onTestFinished, test } from "vitest";
+import { disposeWithRetry } from "../../test-shared";
 
 test("ratelimit", async () => {
 	const mf = new Miniflare({
@@ -28,7 +28,7 @@ test("ratelimit", async () => {
 		}
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	let res = await mf.dispatchFetch("http://localhost");
 	expect(res.status).toBe(200);
@@ -68,7 +68,7 @@ test("ratelimit validation", async () => {
 		}
 		`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	const TESTS = [
 		{

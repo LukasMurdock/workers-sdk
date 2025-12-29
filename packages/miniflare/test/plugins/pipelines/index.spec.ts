@@ -1,6 +1,6 @@
 import { Miniflare } from "miniflare";
-import { test } from "vitest";
-import { useDispose } from "../../test-shared";
+import { onTestFinished, test } from "vitest";
+import { disposeWithRetry } from "../../test-shared";
 
 test("supports declaring pipelines", async () => {
 	const mf = new Miniflare({
@@ -14,7 +14,7 @@ test("supports declaring pipelines", async () => {
         },
     }`,
 	});
-	useDispose(mf);
+	onTestFinished(() => disposeWithRetry(mf));
 
 	await mf.dispatchFetch("http://localhost");
 });
